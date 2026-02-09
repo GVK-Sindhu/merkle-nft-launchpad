@@ -1,0 +1,36 @@
+version: '3.8'
+services:
+  hardhat-node:
+    build:
+      context: .
+      target: contracts
+    ports:
+      - "8545:8545"
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8545"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  frontend:
+    build:
+      context: .
+      target: frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_CONTRACT_ADDRESS=${NEXT_PUBLIC_CONTRACT_ADDRESS}
+      # Use the specific hostname 'hardhat-node' for server-side calls if needed, 
+      # but browser will access via localhost.
+      # Hardhat node on localhost:8545 is accessible from browser.
+      # If frontend does SSR and needs to talk to chain, it needs http://hardhat-node:8545
+      - NEXT_PUBLIC_RPC_URL=http://hardhat-node:8545
+      - NEXT_PUBLIC_LOCAL_RPC_URL=http://localhost:8545
+    depends_on:
+      hardhat-node:
+        condition: service_healthy
+    command: npm run dev
+    volumes:
+       - ./frontend:/app/frontend
+       - /app/frontend/node_modules
